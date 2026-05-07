@@ -118,7 +118,7 @@
 
     <header class="p-4 flex justify-between items-center glass-panel sticky top-0 z-50 border-x-0 border-t-0 rounded-none">
         <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
-            <img src="https://arafx.vercel.app/logo.png" alt="SMAN 1 Soppeng" class="h-10 w-auto drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" onerror="this.onerror=null; this.src='';">
+            <img src="https://arafx.vercel.app/logo.png" alt="SMAN 1 Soppeng" class="h-10 w-auto drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='https://placehold.co/100x100/4b1d52/ffffff?text=Logo';">
             <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-pink-200">
                 Form<span class="text-pink-400">Verse</span>
             </h1>
@@ -985,7 +985,7 @@
                     const driveVidUrl = getDriveVideoUrl(block.url);
                     
                     if (ytInfo) {
-                        let ytSrc = `https://www.youtube.com/embed/${ytInfo.id}?autoplay=1&mute=1&controls=1&rel=0`;
+                        let ytSrc = `https://www.youtube.com/embed/${ytInfo.id}?controls=1&rel=0&origin=${window.location.origin}`;
                         if (ytInfo.start > 0) ytSrc += `&start=${ytInfo.start}`;
                         html += `
                         <div class="rounded-2xl overflow-hidden border border-white/20 bg-black/50 aspect-video relative shadow-lg">
