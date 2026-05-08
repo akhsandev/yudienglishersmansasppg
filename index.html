@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FormVerse - Kuis Futuristik</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     
     <style>
@@ -19,6 +21,7 @@
             min-height: 100vh;
         }
 
+        /* Glassmorphism Classes */
         .glass-panel {
             background: rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(12px);
@@ -38,32 +41,46 @@
             box-shadow: 0 0 10px rgba(255, 75, 114, 0.5);
         }
 
+        /* Animations */
         @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes float { 0% { transform: translateY(0px) rotate(12deg); } 50% { transform: translateY(-20px) rotate(15deg); } 100% { transform: translateY(0px) rotate(12deg); } }
+        @keyframes toast-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes toast-out { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
 
         .animate-fade-up { animation: fadeInUp 0.8s ease-out forwards; }
         .animate-float { animation: float 4s ease-in-out infinite; }
+        .animate-toast-in { animation: toast-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .animate-toast-out { animation: toast-out 0.3s ease-in forwards; }
+        
         .btn-primary { background: linear-gradient(to right, #ff4b72, #ff8c42); transition: all 0.3s; }
         .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255, 75, 114, 0.6); }
         .btn-primary:active { transform: scale(0.95); }
-        
+        .btn-disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+
+        /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(255, 75, 114, 0.8); }
 
+        /* Custom Radio for Likert */
         .likert-radio { accent-color: #ff4b72; width: 1.25rem; height: 1.25rem; cursor: pointer; }
     </style>
 </head>
-<body class="selection:bg-pink-500 selection:text-white pb-20">
+<body class="selection:bg-pink-500 selection:text-white pb-20 relative">
 
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- NEW LOADING SCREEN -->
     <div id="view-loading" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#1a0b2e] text-white animate-fade-up">
         <div class="w-16 h-16 border-4 border-pink-500 border-t-transparent rounded-full animate-spin mb-4"></div>
         <h2 class="text-2xl font-bold mb-2">Memuat Data...</h2>
         <p class="text-white/60">Menghubungkan ke Database Guru</p>
     </div>
 
+    <!-- KONFIGURASI UTAMA -->
     <script>
         // 1. MASUKKAN LINK GOOGLE APPS SCRIPT DI SINI!
         const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxJNYNa_WVMNRJNdBsv7TwI2yswRQixackM6oUNx-Hz5jwD0ImeAj48pEge6RlYEyh9/exec"; 
@@ -110,34 +127,53 @@
             ]
         };
 
-        // State Aplikasi
-        let selectedClass = ""; let studentName = ""; let studentAnswers = {}; let currentSectionId = null;
-        let stream = null; let mediaRecorder = null; let videoChunks = []; let videoBlob = null; let recordTimer = null; let timeLeft = 30;
-        let adminTab = 'builder'; let fetchedResponses = []; let draggedSectionIndex = null; let responseCurrentPage = 1; const responseItemsPerPage = 15; let responseSearchQuery = "";
+        // State Aplikasi (Siswa)
+        let selectedClass = "";
+        let studentName = "";
+        let studentAnswers = {};
+        let currentSectionId = null;
+        let stream = null;
+        let mediaRecorder = null;
+        let videoChunks = [];
+        let videoBlob = null;
+        let recordTimer = null;
+        let timeLeft = 30;
+        
+        // Admin State
+        let adminTab = 'builder'; 
+        let fetchedResponses = [];
+        let isLoadingResponses = false;
+        let draggedSectionIndex = null;
+        let responseCurrentPage = 1;
+        const responseItemsPerPage = 15;
+        let responseSearchQuery = "";
     </script>
 
+    <!-- HEADER / NAVBAR -->
     <header class="p-4 flex justify-between items-center glass-panel sticky top-0 z-50 border-x-0 border-t-0 rounded-none">
         <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
-            <img src="https://arafx.vercel.app/logo.png" alt="SMAN 1 Soppeng" class="h-10 w-auto drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='https://placehold.co/100x100/4b1d52/ffffff?text=Logo';">
+            <!-- LOGO SMAN 1 SOPPENG -->
+            <img src="https://i.ibb.co.com/XxByg6tD/logo-1.png" alt="SMAN 1 Soppeng" class="h-10 w-auto drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='https://placehold.co/100x100/4b1d52/ffffff?text=Logo';">
             <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-pink-200">
                 Form<span class="text-pink-400">Verse</span>
             </h1>
         </div>
-        <button onclick="showPasswordModal()" class="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-all text-white/70 hover:text-white" title="Admin Mode">
+        
+        <button onclick="showPasswordModal()" class="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-all text-white/70 hover:text-white" title="Admin / Teacher Mode">
             <i data-lucide="settings" class="w-6 h-6"></i>
         </button>
     </header>
 
-    <div id="db-alert" class="hidden bg-red-500/80 backdrop-blur text-white text-center py-2 px-4 text-sm font-bold shadow-lg flex justify-center items-center gap-2">
-        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-        <span id="db-alert-text">Perhatian: Database Belum Ready atau tidak bisa diakses. Menggunakan data bawaan.</span>
-    </div>
-
+    <!-- MAIN CONTAINER -->
     <main class="max-w-4xl mx-auto mt-10 px-4 relative">
 
+        <!-- 1. STUDENT WELCOME SCREEN -->
         <div id="view-welcome" class="text-center py-12 animate-fade-up">
+            
             <div id="welcome-image-container" class="w-36 h-36 mx-auto rounded-[2.5rem] animate-float mb-8 shadow-2xl shadow-pink-500/50 border-4 border-white/20 overflow-hidden flex items-center justify-center bg-gradient-to-tr from-pink-500 to-orange-400 relative z-10">
+                <!-- Akan dirender oleh JS dengan efek pre-loading -->
             </div>
+
             <h1 id="display-title" class="text-5xl font-black mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white to-pink-200 drop-shadow-lg">Misi Rahasia</h1>
             <p id="display-desc" class="text-xl text-white/80 mb-10 max-w-lg mx-auto leading-relaxed">Selamat datang! Silakan masukkan namamu untuk memulai.</p>
             
@@ -151,6 +187,7 @@
                         </button>
                         <div id="dropdown-class" class="hidden absolute top-full mt-2 w-full bg-[#2d123d]/95 backdrop-blur-xl border border-pink-500/50 rounded-xl shadow-[0_15px_50px_rgba(0,0,0,0.5)] z-50 max-h-56 overflow-y-auto"></div>
                     </div>
+
                     <label class="block text-sm font-bold text-white/80 mb-2">Nama Lengkap Siswa:</label>
                     <div class="relative">
                         <button id="btn-select-name" onclick="toggleDropdown('dropdown-name')" class="glass-input w-full p-4 rounded-xl text-lg font-bold flex justify-between items-center bg-black/20 transition-all border border-white/20 disabled:opacity-50 disabled:cursor-not-allowed group">
@@ -160,17 +197,20 @@
                         <div id="dropdown-name" class="hidden absolute top-full mt-2 w-full bg-[#2d123d]/95 backdrop-blur-xl border border-orange-500/50 rounded-xl shadow-[0_15px_50px_rgba(0,0,0,0.5)] z-50 max-h-56 overflow-y-auto"></div>
                     </div>
                 </div>
+
                 <div id="manual-input-container" class="hidden">
                     <label class="block text-sm font-bold text-white/80 mb-2">Nama Lengkap Siswa:</label>
                     <input type="text" id="input-student-name-manual" class="glass-input w-full p-4 rounded-xl text-lg font-bold bg-black/20" placeholder="Ketik namamu di sini...">
                     <p class="text-xs text-yellow-300/80 mt-2 italic"><i data-lucide="alert-circle" class="w-3 h-3 inline"></i> Admin belum mengimpor daftar kelas.</p>
                 </div>
             </div>
+
             <button onclick="startQuiz()" class="btn-primary text-xl font-bold py-4 px-10 rounded-full flex items-center justify-center gap-3 mx-auto relative z-40">
                 Mulai Berpetualang <i data-lucide="arrow-right" class="w-6 h-6"></i>
             </button>
         </div>
 
+        <!-- 1B. FEEDBACK / SCORE SCREEN (JIKA SISWA SUDAH MENGERJAKAN) -->
         <div id="view-feedback" class="hidden text-center py-12 animate-fade-up max-w-lg mx-auto">
             <div class="w-24 h-24 mx-auto bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mb-6 shadow-xl shadow-green-500/20">
                 <i data-lucide="award" class="w-12 h-12"></i>
@@ -196,6 +236,7 @@
             </button>
         </div>
 
+        <!-- 2. STUDENT FORM VIEWER (Kuis) -->
         <div id="view-student-form" class="hidden animate-fade-up space-y-6">
             <div class="glass-panel p-4 rounded-2xl flex items-center gap-4 shadow-lg sticky top-[88px] z-40 bg-[#4b1d52]/80 backdrop-blur-xl border-pink-500/30">
                 <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400 flex items-center justify-center shadow-[0_0_15px_rgba(255,75,114,0.6)]">
@@ -216,6 +257,7 @@
             <div id="student-form-container" class="glass-panel rounded-3xl p-8 shadow-2xl"></div>
         </div>
 
+        <!-- 3. STUDENT RECORDING/SUBMISSION SCREEN -->
         <div id="view-recording" class="hidden text-center animate-fade-up glass-panel rounded-3xl p-8 max-w-2xl mx-auto">
             <div id="rec-intro">
                 <div class="w-16 h-16 mx-auto bg-pink-500 rounded-full flex items-center justify-center mb-4 shadow-lg shadow-pink-500/50">
@@ -228,8 +270,10 @@
             <div class="relative rounded-2xl overflow-hidden bg-black/50 border-2 border-white/20 aspect-video mb-8 shadow-2xl">
                 <video id="live-video" autoplay muted playsinline class="w-full h-full object-cover transform scale-x-[-1]"></video>
                 <video id="playback-video" controls playsinline class="hidden w-full h-full object-cover"></video>
+                
                 <div id="rec-indicator" class="hidden absolute top-4 right-4 bg-red-500/90 backdrop-blur text-white px-4 py-1 rounded-full text-sm font-bold animate-pulse flex items-center gap-2 shadow-lg">
-                    <div class="w-2.5 h-2.5 bg-white rounded-full"></div><span id="timer-text">00:30</span>
+                    <div class="w-2.5 h-2.5 bg-white rounded-full"></div>
+                    <span id="timer-text">00:30</span>
                 </div>
             </div>
 
@@ -249,6 +293,7 @@
                 </button>
             </div>
 
+            <!-- Loading & Success -->
             <div id="upload-status" class="hidden py-8">
                 <div id="loading-spinner" class="w-16 h-16 border-4 border-pink-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                 <div id="success-icon" class="hidden w-20 h-20 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
@@ -259,12 +304,14 @@
             </div>
         </div>
 
+        <!-- 4. TEACHER ADMIN -->
         <div id="view-teacher" class="hidden animate-fade-up space-y-6">
             <div class="glass-panel p-6 rounded-2xl flex flex-col lg:flex-row justify-between items-center gap-4 bg-pink-900/40 border-pink-500/50">
                 <div class="flex items-center gap-3 w-full lg:w-auto">
                     <i data-lucide="shield-check" class="text-pink-400 w-8 h-8"></i>
                     <h2 class="text-xl font-bold">Ruang Admin Guru</h2>
                 </div>
+                
                 <div class="flex overflow-x-auto bg-black/30 rounded-xl p-1 shadow-inner w-full lg:w-auto flex-nowrap hide-scrollbar">
                     <button onclick="switchAdminTab('builder')" id="tab-builder" class="px-4 py-2 rounded-lg text-sm font-bold transition-all bg-pink-500 text-white shadow-md flex-shrink-0 flex items-center gap-2">
                         <i data-lucide="wrench" class="w-4 h-4"></i> Edit Soal
@@ -279,6 +326,7 @@
                 <button onclick="goHome()" class="bg-white/10 px-4 py-2 rounded-lg text-sm hover:bg-white/20 transition w-full lg:w-auto flex justify-center">Keluar</button>
             </div>
 
+            <!-- TAB 1: BUILDER -->
             <div id="admin-builder-container" class="space-y-6">
                 <div class="glass-panel rounded-2xl p-6 bg-gradient-to-r from-pink-500/20 to-orange-500/20 border border-pink-500/50 flex flex-col md:flex-row justify-between items-center gap-4">
                     <div>
@@ -290,6 +338,7 @@
                     </button>
                 </div>
 
+                <!-- ALAT BACKUP & RESTORE JSON -->
                 <div class="glass-panel rounded-2xl p-6 border-l-4 border-green-400">
                     <h3 class="font-bold mb-2 flex items-center gap-2 text-green-300">
                         <i data-lucide="database" class="w-5 h-5"></i> Alat Backup & Restore (File JSON)
@@ -317,6 +366,7 @@
                             <label class="text-xs text-white/60">Deskripsi Form</label>
                             <textarea id="tb-desc" class="glass-input w-full p-2 rounded-lg mt-1" onchange="appConfig.description=this.value;"></textarea>
                         </div>
+                        
                         <div>
                             <label class="text-xs text-white/60 mb-1 block">Mode Akhir Kuis</label>
                             <select id="tb-require-video" class="glass-input w-full p-2 rounded-lg bg-[#4b1d52]" onchange="appConfig.requireVideo = (this.value === 'true');">
@@ -324,6 +374,8 @@
                                 <option value="false">Langsung Kirim Jawaban (Tanpa Video)</option>
                             </select>
                         </div>
+
+                        <!-- UPLOAD FOTO WELCOME (IMGBB) -->
                         <div class="border-t border-white/10 pt-4 mt-4">
                             <label class="text-xs text-white/60 mb-1 block">Gambar Utama Melayang (Format .jpg/.png/.gif)</label>
                             <p class="text-[10px] text-white/40 mb-2">Upload foto kegiatan atau maskot untuk menggantikan logo roket di halaman depan.</p>
@@ -338,12 +390,15 @@
                         </div>
                     </div>
                 </div>
+
                 <div id="builder-sections" class="space-y-2"></div>
+
                 <button onclick="addSection()" class="w-full mt-4 py-4 border-2 border-dashed border-white/30 rounded-2xl text-white/70 hover:bg-white/10 hover:text-white hover:border-pink-500 transition-all font-bold flex justify-center items-center gap-2">
                     <i data-lucide="plus"></i> Tambah Bagian Paling Bawah
                 </button>
             </div>
 
+            <!-- TAB 2: DATA SISWA -->
             <div id="admin-students-container" class="hidden space-y-6">
                 <div class="glass-panel rounded-2xl p-6 border-l-4 border-blue-400">
                     <h3 class="font-bold mb-2 flex items-center gap-2 text-blue-300">
@@ -361,6 +416,7 @@
                         </button>
                     </div>
                 </div>
+
                 <div class="glass-panel rounded-2xl p-6">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="font-bold text-pink-300 flex items-center gap-2"><i data-lucide="list-checks" class="w-5 h-5"></i> Daftar Siswa Terdaftar</h3>
@@ -371,6 +427,7 @@
                 </div>
             </div>
 
+            <!-- TAB 3: RESPONSES REVIEW -->
             <div id="admin-responses-container" class="hidden space-y-6">
                 <div class="glass-panel rounded-2xl p-6 text-center">
                     <h3 class="text-xl font-bold mb-2">Review Jawaban Siswa</h3>
@@ -390,12 +447,18 @@
                         <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-white/50"></i>
                         <input type="text" id="search-responses" placeholder="Cari nama siswa..." class="glass-input w-full pl-9 p-2 rounded-lg text-sm" onkeyup="handleSearchResponses(this.value)">
                     </div>
+                    
                     <div class="flex items-center gap-4 bg-black/20 px-4 py-2 rounded-lg">
-                        <button onclick="changeResponsePage(-1)" id="btn-prev-page" class="text-white/70 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                        <button onclick="changeResponsePage(-1)" id="btn-prev-page" class="text-white/70 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
                         <span id="response-page-info" class="text-sm font-bold text-pink-200">Halaman 1 / 1</span>
-                        <button onclick="changeResponsePage(1)" id="btn-next-page" class="text-white/70 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+                        <button onclick="changeResponsePage(1)" id="btn-next-page" class="text-white/70 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
                     </div>
                 </div>
+
                 <div id="responses-list" class="space-y-4">
                     <div class="text-center py-10 text-white/50">Silakan klik "Muat Ulang Data" untuk melihat jawaban.</div>
                 </div>
@@ -404,10 +467,13 @@
         </div>
     </main>
 
+    <!-- PASSWORD MODAL -->
     <div id="password-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="glass-panel w-full max-w-sm rounded-3xl p-8 relative animate-fade-up text-center">
             <button onclick="closePasswordModal()" class="absolute top-4 right-4 text-white/50 hover:text-white"><i data-lucide="x"></i></button>
-            <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4 text-pink-400"><i data-lucide="lock" class="w-8 h-8"></i></div>
+            <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4 text-pink-400">
+                <i data-lucide="lock" class="w-8 h-8"></i>
+            </div>
             <h3 class="text-xl font-bold mb-4">Akses Guru Rahasia</h3>
             <input type="password" id="admin-password" class="glass-input w-full p-3 rounded-xl text-center mb-4" placeholder="Masukkan Password">
             <button onclick="verifyPassword()" class="btn-primary w-full py-3 rounded-xl font-bold">Masuk</button>
@@ -415,8 +481,34 @@
         </div>
     </div>
 
+    <!-- MAIN JAVASCRIPT LOGIC -->
     <script>
-        // MENDAPATKAN URL GAMBAR AMAN & STABIL (Perbaikan Bug Drive)
+        // FITUR TOAST NOTIFICATION SUPER KEREN
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-blue-500/90 border-blue-400';
+            let icon = '<i data-lucide="info" class="w-5 h-5"></i>';
+            
+            if (type === 'success') { bgClass = 'bg-green-500/90 border-green-400'; icon = '<i data-lucide="check-circle" class="w-5 h-5"></i>'; }
+            if (type === 'error') { bgClass = 'bg-red-500/90 border-red-400'; icon = '<i data-lucide="x-circle" class="w-5 h-5"></i>'; }
+            if (type === 'warning') { bgClass = 'bg-orange-500/90 border-orange-400'; icon = '<i data-lucide="alert-triangle" class="w-5 h-5"></i>'; }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-2xl text-white text-sm font-bold animate-toast-in pointer-events-auto ${bgClass}`;
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('animate-toast-in');
+                toast.classList.add('animate-toast-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // MENDAPATKAN URL GAMBAR AMAN & STABIL DARI DRIVE / IMGBB
         function getSafeImageUrl(url) {
             if (!url) return "";
             if (url.includes('i.ibb.co') && !url.includes('i.ibb.co.com')) return url.replace('i.ibb.co', 'i.ibb.co.com');
@@ -462,7 +554,7 @@
             }
         }
 
-        // RENDER GAMBAR WELCOME DINAMIS (Anti Blank/Crash Mulus)
+        // RENDER GAMBAR WELCOME DINAMIS
         function renderWelcomeImage() {
             const container = document.getElementById('welcome-image-container');
             if (appConfig.welcomeImageUrl && appConfig.welcomeImageUrl.trim() !== '') {
@@ -476,35 +568,48 @@
                 
                 const imgEl = document.getElementById('welcome-img-el');
                 const loaderEl = document.getElementById('welcome-img-loader');
-                imgEl.onload = () => { if(loaderEl) loaderEl.style.display = 'none'; imgEl.classList.remove('opacity-0'); };
-                imgEl.onerror = () => {
-                    imgEl.onerror = null; // Mencegah infinite loop penyebab crash
+                
+                imgEl.onload = () => {
                     if(loaderEl) loaderEl.style.display = 'none';
-                    imgEl.src = 'https://via.placeholder.com/400x400/4b1d52/ffffff?text=Gagal+Memuat';
+                    imgEl.classList.remove('opacity-0');
+                };
+                imgEl.onerror = () => {
+                    imgEl.onerror = null; 
+                    if(loaderEl) loaderEl.style.display = 'none';
+                    imgEl.src = 'https://placehold.co/400x400/4b1d52/ffffff?text=Image+Error';
                     imgEl.classList.remove('opacity-0');
                 };
             } else {
                 container.innerHTML = `<i data-lucide="rocket" class="text-white w-16 h-16 transform -rotate-12"></i>`;
                 lucide.createIcons();
             }
+            
             const tbImg = document.getElementById('tb-welcome-img');
             if(tbImg) tbImg.value = appConfig.welcomeImageUrl || "";
         }
 
-        // EVENT WINDOW ONLOAD (Menarik Database & Inisialisasi Tahan Banting)
+        // EVENT WINDOW ONLOAD (Menarik Database & Inisialisasi)
         window.onload = async () => {
             lucide.createIcons();
+            
             document.addEventListener('click', (e) => {
-                if (!e.target.closest('#btn-select-class') && !e.target.closest('#dropdown-class')) document.getElementById('dropdown-class')?.classList.add('hidden');
-                if (!e.target.closest('#btn-select-name') && !e.target.closest('#dropdown-name')) document.getElementById('dropdown-name')?.classList.add('hidden');
+                if (!e.target.closest('#btn-select-class') && !e.target.closest('#dropdown-class')) {
+                    document.getElementById('dropdown-class')?.classList.add('hidden');
+                }
+                if (!e.target.closest('#btn-select-name') && !e.target.closest('#dropdown-name')) {
+                    document.getElementById('dropdown-name')?.classList.add('hidden');
+                }
             });
             
             if (!GAS_WEBHOOK_URL || GAS_WEBHOOK_URL.trim() === "") {
-                document.getElementById('db-alert').classList.remove('hidden');
-                renderWelcomeImage(); initWelcomeScreen();
+                showToast("Webhook URL belum diisi. Aplikasi berjalan dalam mode Offline.", "warning");
+                renderWelcomeImage();
+                initWelcomeScreen();
+                document.getElementById('view-loading').classList.add('hidden');
             } else {
                 try {
                     const res = await fetch(GAS_WEBHOOK_URL + "?action=getConfig");
+                    
                     if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
                     
                     const contentType = res.headers.get("content-type");
@@ -514,19 +619,19 @@
                             appConfig = data.data; 
                             if(!appConfig.students) appConfig.students = []; 
                             if(typeof appConfig.requireVideo === 'undefined') appConfig.requireVideo = true;
+                            showToast("Database berhasil terhubung!", "success");
                         }
                     } else {
-                        console.warn("URL Webhook tidak merespons JSON. Pastikan akses deployment di Apps Script disetel ke 'Anyone'.");
-                        document.getElementById('db-alert').classList.remove('hidden');
-                        document.getElementById('db-alert-text').innerText = "Database Terkunci! Atur akses Web App ke 'Anyone' di Google Script.";
+                        showToast("Akses Database Terkunci. Atur Web App GAS ke 'Anyone'.", "error");
                     }
                 } catch (e) {
                     console.log("Gagal memuat config, menggunakan bawaan.", e);
-                    document.getElementById('db-alert').classList.remove('hidden');
-                    document.getElementById('db-alert-text').innerText = "Gagal terhubung ke Database (Cek Link Webhook). Menggunakan data bawaan.";
+                    showToast("Gagal terhubung ke Database. Cek koneksi & Webhook.", "error");
                 }
+                
                 document.getElementById('view-loading').classList.add('hidden');
-                renderWelcomeImage(); initWelcomeScreen();
+                renderWelcomeImage();
+                initWelcomeScreen();
             }
         };
 
@@ -540,45 +645,82 @@
 
         // UPLOAD GAMBAR KE IMGBB
         async function uploadWelcomeImage(input) {
-            const file = input.files[0]; if (!file) return;
+            const file = input.files[0];
+            if (!file) return;
+            
             const btnLabel = document.getElementById('btn-upload-img');
             const originalHTML = btnLabel.innerHTML;
-            btnLabel.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Memproses...`; btnLabel.style.pointerEvents = 'none';
+            btnLabel.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Memproses...`;
+            btnLabel.style.pointerEvents = 'none';
+            
             try {
-                const formData = new FormData(); formData.append('key', 'bc84840c84c332323a490c053d3c2df2'); formData.append('image', file);
+                const formData = new FormData();
+                formData.append('key', 'bc84840c84c332323a490c053d3c2df2'); 
+                formData.append('image', file);
+                
                 const res = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: formData });
                 if (!res.ok) throw new Error("Gagal HTTP ImgBB");
+                
                 const data = await res.json();
                 if (data.success) {
                     const safeImgbbUrl = data.data.url.replace('i.ibb.co', 'i.ibb.co.com');
-                    appConfig.welcomeImageUrl = safeImgbbUrl; renderWelcomeImage();
-                    alert("Foto/GIF Ceria berhasil diupload ke ImgBB! Jangan lupa klik 'Simpan Permanen' ya. 🎉");
-                } else { throw new Error(data.error?.message || "Gagal upload"); }
-            } catch (err) { alert("Wah, gagal upload gambar. Pastikan koneksi internet stabil ya!"); console.error(err);
-            } finally { btnLabel.innerHTML = originalHTML; btnLabel.style.pointerEvents = 'auto'; input.value = ''; lucide.createIcons(); }
+                    appConfig.welcomeImageUrl = safeImgbbUrl; 
+                    renderWelcomeImage();
+                    showToast("Gambar berhasil diupload ke ImgBB! Ingat Simpan Permanen.", "success");
+                } else { 
+                    throw new Error(data.error?.message || "Gagal upload"); 
+                }
+            } catch (err) { 
+                showToast("Gagal upload gambar. Pastikan koneksi aman.", "error");
+                console.error(err);
+            } finally { 
+                btnLabel.innerHTML = originalHTML; btnLabel.style.pointerEvents = 'auto'; input.value = ''; lucide.createIcons(); 
+            }
         }
 
-        function resetWelcomeImage() { appConfig.welcomeImageUrl = ""; renderWelcomeImage(); alert("Logo berhasil dikembalikan ke Roket! Ingat klik Simpan Permanen."); }
+        function resetWelcomeImage() { 
+            appConfig.welcomeImageUrl = ""; 
+            renderWelcomeImage(); 
+            showToast("Logo dikembalikan ke Roket! Ingat Simpan Permanen.", "info"); 
+        }
 
         // GAMBAR SOAL UPLOAD KE IMGBB
         async function uploadBlockImage(input, secId, blockId) {
-            const file = input.files[0]; if (!file) return;
-            const btnLabel = document.getElementById(`btn-upload-img-${blockId}`); const originalHTML = btnLabel.innerHTML;
-            btnLabel.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>`; btnLabel.style.pointerEvents = 'none';
+            const file = input.files[0];
+            if (!file) return;
+            
+            const btnLabel = document.getElementById(`btn-upload-img-${blockId}`);
+            const originalHTML = btnLabel.innerHTML;
+            btnLabel.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>`;
+            btnLabel.style.pointerEvents = 'none';
+
             try {
-                const formData = new FormData(); formData.append('key', 'bc84840c84c332323a490c053d3c2df2'); formData.append('image', file);
+                const formData = new FormData();
+                formData.append('key', 'bc84840c84c332323a490c053d3c2df2'); 
+                formData.append('image', file);
+                
                 const res = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: formData });
                 if (!res.ok) throw new Error("Gagal HTTP ImgBB");
+                
                 const data = await res.json();
                 if (data.success) {
-                    const safeImgbbUrl = data.data.url.replace('i.ibb.co', 'i.ibb.co.com'); updateBlockField(secId, blockId, 'url', safeImgbbUrl); renderTeacherBuilder();
-                    alert("Gambar/GIF soal berhasil mendarat di ImgBB! Otomatis tayang! 🎉");
-                } else throw new Error(data.error?.message || "Gagal upload");
-            } catch (err) { alert("Wah, gagal upload gambar soal. Pastikan koneksi aman ya!"); 
-            } finally { btnLabel.innerHTML = originalHTML; btnLabel.style.pointerEvents = 'auto'; input.value = ''; lucide.createIcons(); }
+                    const safeImgbbUrl = data.data.url.replace('i.ibb.co', 'i.ibb.co.com');
+                    updateBlockField(secId, blockId, 'url', safeImgbbUrl);
+                    renderTeacherBuilder();
+                    showToast("Gambar soal berhasil tayang!", "success");
+                } else { 
+                    throw new Error(data.error?.message || "Gagal upload"); 
+                }
+            } catch (err) { 
+                showToast("Gagal upload gambar soal. Koneksi terputus.", "error"); 
+            } finally { 
+                btnLabel.innerHTML = originalHTML; btnLabel.style.pointerEvents = 'auto'; input.value = ''; lucide.createIcons(); 
+            }
         }
 
-        function uploadBlockVideo(input, secId, blockId) { alert("Fitur upload video dihentikan. Silakan gunakan link YouTube atau link Google Drive ya!"); }
+        function uploadBlockVideo(input, secId, blockId) {
+            showToast("Upload video dihentikan. Silakan pakai link YouTube atau Google Drive.", "warning");
+        }
 
         function selectClassFromDropdown(cls) {
             selectedClass = cls; studentName = ""; 
@@ -586,6 +728,7 @@
             document.getElementById('dropdown-class').classList.add('hidden');
             document.getElementById('btn-select-name').disabled = false; document.getElementById('btn-select-name').classList.add('hover:bg-black/40');
             document.getElementById('text-select-name').innerText = "-- Silakan Pilih Nama --"; document.getElementById('text-select-name').classList.add('text-white/60'); document.getElementById('text-select-name').classList.remove('text-white');
+
             const nameContainer = document.getElementById('dropdown-name'); nameContainer.innerHTML = "";
             appConfig.students.filter(s => s.class === cls).sort((a,b) => a.name.localeCompare(b.name)).forEach(s => {
                 const div = document.createElement('div'); div.className = "p-4 hover:bg-orange-500/30 cursor-pointer border-b border-white/5 transition font-bold text-white flex justify-between items-center group";
@@ -635,6 +778,7 @@
                 document.querySelector('#tb-title').value = appConfig.title; document.querySelector('#tb-desc').value = appConfig.description;
                 document.querySelector('#tb-welcome-img').value = appConfig.welcomeImageUrl || ""; document.querySelector('#tb-require-video').value = appConfig.requireVideo !== false ? 'true' : 'false';
                 renderTeacherBuilder(); renderImportedStudentsList(); switchAdminTab('builder'); document.getElementById('view-teacher').classList.remove('hidden');
+                showToast("Selamat datang di Ruang Guru!", "success");
             } else document.getElementById('pw-error').classList.remove('hidden');
         }
 
@@ -651,10 +795,10 @@
             if(tab === 'responses' && fetchedResponses.length === 0) fetchResponses();
         }
 
-        // IMPORT SISWA YANG AMAN & TAHAN BANTING
+        // IMPORT SISWA 
         async function processImportStudents() {
             const textArea = document.getElementById('paste-students-area'); const rawData = textArea.value.trim();
-            if(!rawData) { alert("Teks masih kosong! Paste dulu ya."); return; }
+            if(!rawData) { showToast("Teks masih kosong! Paste dulu ya.", "warning"); return; }
             if(!appConfig.students) appConfig.students = [];
             
             let addedCount = 0;
@@ -675,13 +819,15 @@
                 try {
                     const res = await fetch(GAS_WEBHOOK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: "saveConfig", config: appConfig }) });
                     if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+                    
                     const data = await res.json();
                     if (data.status !== "success") throw new Error(data.message || "Gagal menyimpan di sisi server");
-                    alert(`Horee! Berhasil mengimpor ${addedCount} data siswa dan tersimpan permanen ke Database! 🎉`);
+                    
+                    showToast(`Berhasil mengimpor ${addedCount} data siswa ke Database! 🎉`, "success");
                 } catch(e) { 
-                    alert(`Data ${addedCount} siswa berhasil ditambahkan sementara ke layar, TAPI GAGAL DISIMPAN KE DATABASE (Error: ${e.message}). Pastikan Webhook URL Google Apps Script milikmu sudah benar dan ter-deploy (New Version).`); 
+                    showToast(`Siswa ditambahkan sementara ke layar. Gagal ke Database: ${e.message}`, "error"); 
                 } finally { btn.innerHTML = `<i data-lucide="download" class="w-4 h-4"></i> Proses Import`; btn.disabled = false; lucide.createIcons(); }
-            } else { alert(`Data ${addedCount} siswa berhasil ditambahkan ke layar (Database belum terhubung).`); }
+            } else { showToast(`Siswa ditambahkan ke layar (Mode Offline).`, "info"); }
         }
 
         async function autoSaveSilently() { 
@@ -702,8 +848,8 @@
             html += `</tbody></table>`; container.innerHTML = html; lucide.createIcons();
         }
 
-        async function removeStudent(index) { if(confirm("Yakin mau menghapus siswa ini?")) { appConfig.students.splice(index, 1); renderImportedStudentsList(); await autoSaveSilently(); } }
-        async function clearAllStudents() { if(confirm("PERINGATAN! Yakin menghapus seluruh data siswa?")) { appConfig.students = []; renderImportedStudentsList(); await autoSaveSilently(); } }
+        async function removeStudent(index) { if(confirm("Yakin mau menghapus siswa ini?")) { appConfig.students.splice(index, 1); renderImportedStudentsList(); await autoSaveSilently(); showToast("Data siswa dihapus.", "success");} }
+        async function clearAllStudents() { if(confirm("PERINGATAN! Yakin menghapus seluruh data siswa?")) { appConfig.students = []; renderImportedStudentsList(); await autoSaveSilently(); showToast("Semua siswa dikosongkan.", "success"); } }
 
         // KALKULASI SKOR OTOMATIS
         function getStudentScore(answersStr) {
@@ -729,7 +875,7 @@
 
         // SIMPAN FEEDBACK GURU KE DATABASE
         async function saveFeedbackGuru(rowIndex, studentName, idx) {
-            if(!GAS_WEBHOOK_URL) return alert("Webhook belum diatur!");
+            if(!GAS_WEBHOOK_URL) return showToast("Webhook belum diatur!", "warning");
             
             const feedbackText = document.getElementById(`feedback-input-${idx}`).value;
             const btn = document.getElementById(`btn-feedback-${idx}`);
@@ -745,12 +891,12 @@
                 
                 if (data.status === "success") {
                     fetchedResponses[idx].feedback = feedbackText; // Update state lokal
-                    alert(`Yeay! Feedback untuk ${studentName} berhasil dikirim! 🎉`);
+                    showToast(`Feedback untuk ${studentName} terkirim! 🎉`, "success");
                 } else {
                     throw new Error();
                 }
             } catch (err) {
-                alert("Gagal mengirim feedback. Pastikan koneksi internet bagus dan Script GAS sudah diupdate.");
+                showToast("Gagal mengirim feedback. Cek internet & Script GAS.", "error");
             } finally {
                 btn.innerHTML = originalHTML; btn.disabled = false; lucide.createIcons();
             }
@@ -758,7 +904,7 @@
 
         // RESPONSES & PAGINATION
         async function fetchResponses() {
-            if(!GAS_WEBHOOK_URL) return alert("Webhook belum diatur."); 
+            if(!GAS_WEBHOOK_URL) return showToast("Webhook belum diatur.", "warning"); 
             const container = document.getElementById('responses-list');
             container.innerHTML = `<div class="flex flex-col items-center justify-center py-10"><div class="w-10 h-10 border-4 border-pink-500 border-t-transparent rounded-full animate-spin mb-4"></div><p class="text-white/60">Menarik data...</p></div>`;
             try {
@@ -769,8 +915,12 @@
                     fetchedResponses = data.data.reverse(); // Membalik urutan agar yang terbaru di atas
                     responseCurrentPage = 1; 
                     renderResponses(); 
+                    showToast("Data hasil jawaban berhasil dimuat!", "success");
                 } else throw new Error();
-            } catch (err) { container.innerHTML = `<div class="bg-red-500/20 border border-red-500/50 p-6 text-center text-red-200">Gagal mengambil data dari Spreadsheet! Pastikan Webhook valid dan diatur ke "Anyone".</div>`; }
+            } catch (err) { 
+                container.innerHTML = `<div class="bg-red-500/20 border border-red-500/50 p-6 text-center text-red-200">Gagal mengambil data dari Spreadsheet! Pastikan Webhook valid dan diatur ke "Anyone".</div>`; 
+                showToast("Gagal memuat hasil siswa.", "error");
+            }
         }
 
         function handleSearchResponses(query) { responseSearchQuery = query.toLowerCase().trim(); responseCurrentPage = 1; renderResponses(); }
@@ -847,7 +997,7 @@
         }
 
         function downloadExcel() {
-            if (fetchedResponses.length === 0) return alert("Belum ada data di-download!");
+            if (fetchedResponses.length === 0) return showToast("Belum ada data untuk di-download!", "warning");
             let questionIds = new Set();
             fetchedResponses.forEach(r => { let parsed; try { parsed = JSON.parse(r.answers || '{}'); } catch(e){ parsed = {}; } Object.keys(parsed).forEach(k => questionIds.add(k)); });
             const questionsArray = Array.from(questionIds);
@@ -880,6 +1030,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a"); a.href = url; a.download = `Rekap_Kuis_Lengkap_${new Date().toISOString().slice(0,10)}.csv`;
             document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            showToast("Berhasil mendownload Excel!", "success");
         }
 
         // QUIZ LOGIC
@@ -900,14 +1051,14 @@
             if (bar && text) { bar.style.width = pct + '%'; text.innerText = pct + '%'; }
         }
 
-        // CEK STATUS SISWA (FITUR BARU) SEBELUM MULAI
+        // CEK STATUS SISWA SEBELUM MULAI
         async function startQuiz() {
             const isManual = document.getElementById('manual-input-container') && !document.getElementById('manual-input-container').classList.contains('hidden');
             if (isManual) {
                 const manualName = document.getElementById('input-student-name-manual').value;
-                if (!manualName.trim()) return alert("Tolong ketik namamu dulu ya 😊");
+                if (!manualName.trim()) return showToast("Tolong ketik namamu dulu ya 😊", "warning");
                 studentName = manualName;
-            } else { if (!selectedClass || !studentName) return alert("Tolong pilih Kelas dan Namamu dulu 😊"); }
+            } else { if (!selectedClass || !studentName) return showToast("Tolong pilih Kelas dan Namamu dulu 😊", "warning"); }
             
             if (GAS_WEBHOOK_URL) {
                 document.getElementById('view-loading').classList.remove('hidden');
@@ -917,6 +1068,7 @@
                     
                     if (data.status === "found") {
                         document.getElementById('view-loading').classList.add('hidden');
+                        showToast(`Halo lagi, ${studentName}! Kuis ini sudah kamu kerjakan.`, "info");
                         showFeedbackView(data);
                         return;
                     }
@@ -926,6 +1078,7 @@
 
             hideAllViews(); currentSectionId = appConfig.sections[0].id; renderStudentSection();
             document.getElementById('view-student-form').classList.remove('hidden'); updateProgressBar();
+            showToast(`Petualangan dimulai! Semangat, ${studentName}! ✨`, "info");
         }
 
         function showFeedbackView(data) {
@@ -1013,7 +1166,7 @@
                         <div id="loader-${block.id}" class="absolute inset-0 flex items-center justify-center z-10">
                             <div class="w-8 h-8 border-4 border-orange-400 border-t-transparent rounded-full animate-spin"></div>
                         </div>
-                        <img src="${safeUrl}" class="max-w-full rounded-xl shadow-lg relative z-20 opacity-0 transition-opacity duration-500" onload="document.getElementById('loader-${block.id}').style.display='none'; this.classList.remove('opacity-0');" onerror="this.onerror=null; document.getElementById('loader-${block.id}').style.display='none'; this.src='https://via.placeholder.com/600x400/4b1d52/ffffff?text=Gagal+Memuat+Gambar'; this.classList.remove('opacity-0');">
+                        <img src="${safeUrl}" class="max-w-full rounded-xl shadow-lg relative z-20 opacity-0 transition-opacity duration-500" onload="document.getElementById('loader-${block.id}').style.display='none'; this.classList.remove('opacity-0');" onerror="this.onerror=null; document.getElementById('loader-${block.id}').style.display='none'; this.src='https://placehold.co/600x400/4b1d52/ffffff?text=Gagal+Memuat+Gambar'; this.classList.remove('opacity-0');">
                     </div>`;
                 }
                 else if (block.type === 'text_input') {
@@ -1055,10 +1208,10 @@
             document.getElementById('live-video').classList.remove('hidden'); document.getElementById('playback-video').classList.add('hidden');
             document.getElementById('btn-start-rec').classList.remove('hidden'); document.getElementById('btn-stop-rec').classList.add('hidden'); document.getElementById('submit-controls').classList.add('hidden');
             try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, frameRate: 15 }, audio: true }); document.getElementById('live-video').srcObject = stream; } 
-            catch (e) { alert("Kamera tidak diizinkan!"); }
+            catch (e) { showToast("Kamera tidak diizinkan atau tidak tersedia!", "error"); }
         }
         function startRecording() {
-            if (!stream) return alert("Kamera belum aktif!");
+            if (!stream) return showToast("Kamera belum aktif!", "warning");
             videoChunks = []; try { mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8,opus' }); } catch(e) { mediaRecorder = new MediaRecorder(stream); }
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) videoChunks.push(e.data); };
             mediaRecorder.onstop = () => {
@@ -1072,9 +1225,10 @@
             mediaRecorder.start();
             document.getElementById('btn-start-rec').classList.add('hidden'); document.getElementById('btn-stop-rec').classList.remove('hidden'); document.getElementById('rec-indicator').classList.remove('hidden');
             timeLeft = 30; document.getElementById('timer-text').innerText = `00:30`;
+            showToast("Mulai merekam...", "info");
             recordTimer = setInterval(() => { timeLeft--; document.getElementById('timer-text').innerText = `00:${timeLeft < 10 ? '0'+timeLeft : timeLeft}`; if (timeLeft <= 0) stopRecording(); }, 1000);
         }
-        function stopRecording() { if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); clearInterval(recordTimer); document.getElementById('rec-indicator').classList.add('hidden'); } }
+        function stopRecording() { if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); clearInterval(recordTimer); document.getElementById('rec-indicator').classList.add('hidden'); showToast("Rekaman selesai.", "success"); } }
         function retryRecording() { document.getElementById('rec-controls').classList.remove('hidden'); document.getElementById('submit-controls').classList.add('hidden'); document.getElementById('submit-controls').classList.remove('flex'); initCamera(); }
         
         async function submitData() {
@@ -1109,6 +1263,7 @@
             document.getElementById('status-desc').innerText = appConfig.requireVideo === false ? "Tugas dan jawabanmu telah aman tersimpan di brankas Guru. Kamu luar biasa!" : "Tugas dan videomu telah aman tersimpan di brankas Guru.";
             const aspectVid = document.querySelector('#view-recording .aspect-video');
             if(aspectVid) aspectVid.classList.add('hidden');
+            showToast("Jawaban berhasil terkirim!", "success");
             lucide.createIcons();
         }
 
@@ -1121,16 +1276,17 @@
             
             document.getElementById('status-title').innerText = "Oops! Gagal Menyimpan 😢"; 
             document.getElementById('status-title').classList.add('text-red-400');
-            document.getElementById('status-desc').innerText = "Koneksi ke Database terputus atau Link salah. Silakan periksa koneksi lalu coba Kirim ulang.";
+            document.getElementById('status-desc').innerText = "Koneksi ke Database terputus. Silakan periksa koneksi lalu coba Kirim ulang.";
             
             document.getElementById('submit-controls').classList.remove('hidden');
             document.getElementById('submit-controls').classList.add('flex');
+            showToast("Gagal menyimpan ke Database.", "error");
             lucide.createIcons();
         }
 
         // ADMIN CONFIG SAVE
         async function saveConfigToDB() {
-            if (!GAS_WEBHOOK_URL) return alert("Webhook URL kosong!");
+            if (!GAS_WEBHOOK_URL) return showToast("Webhook URL kosong!", "error");
             const btn = document.getElementById('btn-save-db');
             const originalHTML = btn.innerHTML;
             btn.innerHTML = `<div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Menyimpan...`; 
@@ -1141,12 +1297,12 @@
                 if(!res.ok) throw new Error(`HTTP Error ${res.status}`);
                 const data = await res.json();
                 if(data.status === "success") {
-                    alert("Yey! Seluruh Soal & Data Siswa berhasil disimpan permanen ke Database! 🎉");
+                    showToast("Seluruh pengaturan berhasil disimpan permanen!", "success");
                 } else {
                     throw new Error(data.message || "Gagal dari server");
                 }
             } catch (err) { 
-                alert(`Oops, Gagal menyimpan (Error: ${err.message}). Pastikan Webhook URL Google Apps Script benar dan sudah di-Deploy sebagai "New version"!`); 
+                showToast(`Gagal menyimpan (Error: ${err.message}). Pastikan Webhook URL Google Apps Script benar!`, "error"); 
             } finally { 
                 btn.innerHTML = originalHTML; 
                 btn.disabled = false; 
@@ -1161,6 +1317,7 @@
             downloadAnchorNode.setAttribute("href", dataStr);
             downloadAnchorNode.setAttribute("download", `Backup_FormVerse_${new Date().toISOString().slice(0,10)}.json`);
             document.body.appendChild(downloadAnchorNode); downloadAnchorNode.click(); downloadAnchorNode.remove();
+            showToast("File backup .json sedang di-download", "info");
         }
 
         function importJSON(input) {
@@ -1181,9 +1338,9 @@
                         document.getElementById('tb-require-video').value = appConfig.requireVideo ? 'true' : 'false';
                         
                         renderTeacherBuilder(); renderImportedStudentsList(); renderWelcomeImage();
-                        alert("Horee! Data Backup berhasil dimuat ke layar. Jangan lupa klik 'Simpan ke Database' untuk mematenkannya! 🎉");
-                    } else { alert("Format file JSON tidak sesuai."); }
-                } catch (err) { alert("Gagal membaca file JSON."); }
+                        showToast("Data Backup berhasil dimuat ke layar!", "success");
+                    } else { showToast("Format file JSON tidak sesuai.", "error"); }
+                } catch (err) { showToast("Gagal membaca file JSON.", "error"); }
                 input.value = ''; 
             };
             reader.readAsText(file);
@@ -1204,9 +1361,9 @@
 
         // TEACHER BUILDER
         function addSection(i=null) { const n = {id: `sec_${Date.now()}`, title: "Bagian Baru", blocks: []}; if(i!==null) appConfig.sections.splice(i,0,n); else appConfig.sections.push(n); renderTeacherBuilder(); }
-        function removeSection(id) { appConfig.sections = appConfig.sections.filter(s => s.id !== id); renderTeacherBuilder(); }
-        function addBlock(id, t) { const sec = appConfig.sections.find(s=>s.id===id); const b = {id:`b_${Date.now()}`, type:t, content:"", url:"", question:"", options:[]}; if(t==='choice'){ b.options=[{label:"Opsi 1", nextSection:"end_record"}]; b.correctOptionIndex=null; } if(t==='likert') {b.rows=["Pernyataan 1"]; b.columns=["Sangat Setuju","Setuju","Tidak Setuju"]; b.correctAnswers={};} sec.blocks.push(b); renderTeacherBuilder(); }
-        function removeBlock(sId, bId) { const sec = appConfig.sections.find(s=>s.id===sId); sec.blocks = sec.blocks.filter(b=>b.id!==bId); renderTeacherBuilder(); }
+        function removeSection(id) { appConfig.sections = appConfig.sections.filter(s => s.id !== id); renderTeacherBuilder(); showToast("Bagian dihapus.", "info"); }
+        function addBlock(id, t) { const sec = appConfig.sections.find(s=>s.id===id); const b = {id:`b_${Date.now()}`, type:t, content:"", url:"", question:"", options:[]}; if(t==='choice'){ b.options=[{label:"Opsi 1", nextSection:"end_record"}]; b.correctOptionIndex=null; } if(t==='likert') {b.rows=["Pernyataan 1"]; b.columns=["Sangat Setuju","Setuju","Tidak Setuju"]; b.correctAnswers={};} sec.blocks.push(b); renderTeacherBuilder(); showToast("Blok ditambahkan.", "info");}
+        function removeBlock(sId, bId) { const sec = appConfig.sections.find(s=>s.id===sId); sec.blocks = sec.blocks.filter(b=>b.id!==bId); renderTeacherBuilder(); showToast("Blok dihapus.", "info");}
         function updateBlockField(sId, bId, f, v) { appConfig.sections.find(s=>s.id===sId).blocks.find(b=>b.id===bId)[f] = v; }
         
         function setCorrectChoice(sId, bId, val) { const b = appConfig.sections.find(s=>s.id===sId).blocks.find(b=>b.id===bId); b.correctOptionIndex = val; }
